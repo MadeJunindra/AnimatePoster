@@ -1,0 +1,26 @@
+// Shared app state. Everything that changes while the app runs lives here.
+export const S = {
+  W: 1080, H: 1920,      // working size (width is always 1080)
+  D: null,               // RGBA pixels of the poster at working size
+  img: null,             // poster drawn at working size (canvas)
+  nodes: [],             // detected element tree
+  flat: [],              // same nodes, flattened
+  bg: [243, 240, 232],   // poster background colour
+  accent: [215, 255, 58],// most vivid colour in the poster
+  dur: 10,               // video length in seconds
+  preset: 'pas',         // animation preset id (src/effects/animations.js)
+  bgfx: 'rain',          // background effect id (src/effects/backgrounds.js)
+  boxes: false,          // draw detected boxes on the preview
+  playing: true, t0: 0, tPause: 0,
+  name: 'poster',
+  introEnd: 4,           // when the last entrance animation finishes
+};
+
+export const ROLE_NAMES = {
+  panel: 'Kartu', image: 'Foto', reveal: 'Judul', hero: 'Harga/angka', cta: 'Tombol',
+  badge: 'Logo', hline: 'Garis', vline: 'Garis', text: 'Teks',
+};
+export const ROLE_COLORS = {
+  panel: '#3b82f6', image: '#ec4899', reveal: '#f97316', hero: '#16a34a', cta: '#d7ff3a',
+  badge: '#a855f7', hline: '#64748b', vline: '#64748b', text: '#0ea5e9',
+};

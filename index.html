@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Poster ke Video</title>
+<meta name="description" content="Ubah poster story jadi video animasi MP4 untuk Instagram Story, langsung di browser.">
+<meta name="theme-color" content="#0e0e0e">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Poster Video">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<div class="wrap">
+<h1>Poster ke Video</h1>
+<p class="lede">Tarik poster story ke kotak preview. Elemennya dideteksi otomatis, dianimasikan satu per satu, lalu diekspor jadi MP4 untuk IG Story.</p>
+<div class="main">
+  <div class="stage" id="stage">
+    <div class="frame" id="frame"><canvas id="cv" width="1080" height="1920"></canvas>
+      <div class="empty" id="empty">Memuat contoh…</div></div>
+    <div class="drop">Lepas poster di sini</div>
+  </div>
+  <div class="side">
+    <section class="card">
+      <h2>Poster</h2>
+      <div class="row"><button class="btn" id="pick" type="button">Pilih gambar</button><span class="note" id="fname"></span></div>
+      <input type="file" id="file" accept="image/*" hidden>
+      <p class="note">Bisa juga drag &amp; drop atau tempel (Ctrl+V). Paling bagus untuk poster berlatar polos.</p>
+    </section>
+    <section class="card">
+      <h2>Efek animasi</h2>
+      <div class="seg" id="preset"></div>
+      <h2 class="gap">Efek latar</h2>
+      <div class="seg" id="bgfx"></div>
+      <div class="gap"><div class="lab"><label for="dur">Durasi</label><b id="durv">10 dtk</b></div>
+      <input type="range" id="dur" min="6" max="15" step="1" value="10"></div>
+      <label class="chk"><input type="checkbox" id="boxes"> Tampilkan elemen yang terdeteksi</label>
+      <ul class="tags" id="tags"></ul>
+    </section>
+    <section class="card">
+      <div class="row" style="margin-bottom:12px"><button class="btn" id="play" type="button">Jeda</button><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Posisi waktu" style="flex:1"></div>
+      <button class="btn go" id="export" type="button">Buat video MP4</button>
+      <div class="bar" id="bar" hidden><i id="barI"></i></div>
+      <p class="status" id="status"></p>
+      <div id="result" hidden>
+        <video id="out" controls playsinline></video>
+        <div class="row" style="margin-top:12px"><button class="btn" id="save" type="button">Simpan video</button><button class="btn" id="share" type="button" hidden>Bagikan ke IG</button></div>
+      </div>
+    </section>
+  </div>
+</div>
+</div>
+<script src="/vendor/mp4-muxer.js"></script>
+<script type="module" src="/src/app.js"></script>
+</body>
+</html>
