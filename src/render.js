@@ -124,8 +124,12 @@ function drawNode(g, n, t, P) {
   g.save();
   if (T.clip) { g.beginPath(); g.rect(T.clip[0], T.clip[1], T.clip[2] - T.clip[0], T.clip[3] - T.clip[1]); g.clip(); }
   g.globalAlpha *= T.al;
-  g.translate(cx + T.dx, cy + T.dy); if (T.rot) g.rotate(T.rot * Math.PI / 180);
-  if (T.sc !== 1 || T.sx !== 1 || T.sy !== 1) g.scale(T.sc * T.sx, T.sc * T.sy); g.translate(-cx, -cy);
+  const still = !T.rot && T.sc === 1 && T.sx === 1 && T.sy === 1;
+  if (still) g.translate(Math.round(T.dx), Math.round(T.dy)); // whole pixels: no resampling blur on resting elements
+  else {
+    g.translate(cx + T.dx, cy + T.dy); if (T.rot) g.rotate(T.rot * Math.PI / 180);
+    g.scale(T.sc * T.sx, T.sc * T.sy); g.translate(-cx, -cy);
+  }
   // a card holding the price gets the shine; so does a top-level element that asks for it
   const shine = (fx.extra === 'shine' && !n.parent) || n.children.some(c => !c.ov?.hidden && fxOf(c, P).extra === 'shine');
   if (fx.extra === 'rings') rings(g, n, t);
@@ -148,7 +152,7 @@ seedParts();
 /** opts: { boxes, sel: node, drag: [x0,y0,x1,y1], pos: layer being positioned, posIdx } */
 export function render(g, t, opts = {}) {
   const { W, H } = outSize(), L = layout(W, H);
-  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingQuality = 'high';
   g.fillStyle = `rgb(${S.bg})`; g.fillRect(0, 0, W, H);
   const dark = .3 * S.bg[0] + .6 * S.bg[1] + .1 * S.bg[2] <= 128;
   const env = { W, H, bg: S.bg, accent: S.accent, parts, dark, ink: dark ? [243, 240, 232] : [14, 14, 14] };

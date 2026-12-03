@@ -15,9 +15,13 @@ async function exportMp4(previewCtx, onProgress) {
   const { W, H } = outSize(), N = Math.round(S.dur * FPS);
   let cfg = null;
   if ('VideoEncoder' in window && window.Mp4Muxer) {
-    for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.640033', 'avc1.42e028']) {
-      const c = { codec, width: W, height: H, bitrate: 10e6, framerate: FPS };
-      try { if ((await VideoEncoder.isConfigSupported(c)).supported) { cfg = c; break; } } catch { /* try next */ }
+    // ~0.28 bit per pixel per frame: ~17 Mbps at 1080×1920. Grain and rain are costly to encode, so be generous
+    const bitrate = Math.min(40e6, Math.round(W * H * FPS * .28));
+    outer: for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.640033', 'avc1.42e028']) {
+      for (const extra of [{ bitrateMode: 'variable', latencyMode: 'quality' }, {}]) {
+        const c = { codec, width: W, height: H, bitrate, framerate: FPS, ...extra };
+        try { if ((await VideoEncoder.isConfigSupported(c)).supported) { cfg = c; break outer; } } catch { /* try next */ }
+      }
     }
   }
   if (cfg) {
@@ -40,7 +44,7 @@ async function exportMp4(previewCtx, onProgress) {
   const types = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
   const mt = types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
   if (!mt) throw new Error('Browser ini belum bisa membuat video. Coba Chrome versi terbaru.');
-  const cv = previewCtx.canvas, stream = cv.captureStream(FPS), rec = new MediaRecorder(stream, { mimeType: mt, videoBitsPerSecond: 10e6 }), chunks = [];
+  const cv = previewCtx.canvas, stream = cv.captureStream(FPS), rec = new MediaRecorder(stream, { mimeType: mt, videoBitsPerSecond: 16e6 }), chunks = [];
   rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
   const done = new Promise(r => { rec.onstop = r; }); rec.start(250); const t0 = performance.now();
   await new Promise(res => {

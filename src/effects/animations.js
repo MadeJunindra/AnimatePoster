@@ -54,7 +54,8 @@ export const ENTRANCES = {
 
 export const LOOPS = {
   none:    { name: 'Diam',        fn() {} },
-  float:   { name: 'Melayang',    fn(T, c) { const e = clamp(c.k * 2); T.dy += 9 * c.o.amp * Math.sin(2 * Math.PI * c.k / 2.6) * e; T.rot += 2.2 * c.o.rot * Math.sin(2 * Math.PI * c.k / 3.4) * e; } },
+  float:   { name: 'Melayang',    fn(T, c) { const e = clamp(c.k * 2); T.dy += 9 * c.o.amp * Math.sin(2 * Math.PI * c.k / 2.6) * e; } },
+  floatTilt:{ name: 'Melayang miring', fn(T, c) { const e = clamp(c.k * 2); T.dy += 9 * c.o.amp * Math.sin(2 * Math.PI * c.k / 2.6) * e; T.rot += 2.2 * c.o.rot * Math.sin(2 * Math.PI * c.k / 3.4) * e; } },
   pulse:   { name: 'Berdenyut',   fn(T, c) { T.sc *= 1 + .035 * Math.sin(2 * Math.PI * c.k / .8) * clamp(c.k * 3); } },
   breathe: { name: 'Bernapas',    fn(T, c) { T.sc *= 1 + .015 * Math.sin(2 * Math.PI * c.k / 2.2) * clamp(c.k * 2); } },
   wiggle:  { name: 'Goyang',      fn(T, c) { const ph = c.k % 3; if (ph < .5) T.rot += 4 * Math.sin(ph * 4 * Math.PI) * (1 - ph * 2); } },

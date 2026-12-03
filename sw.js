@@ -1,5 +1,5 @@
 // Offline cache. Bump VERSION on every release so phones pick up the new files.
-const VERSION = 'v6';
+const VERSION = 'v7';
 const CACHE = `poster-video-${VERSION}`;
 const SHELL = [
   '/', '/index.html', '/manifest.webmanifest', '/sample.png',

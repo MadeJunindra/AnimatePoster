@@ -313,12 +313,23 @@ function classify() {
   if (low) { const [x0, y0, x1, y1] = low.box, h = y1 - y0, w = x1 - x0; if ((y0 + y1) / 2 > H * .6 && h >= 36 && h <= 180 && w >= 150 && w < W * .92) low.kind = 'cta'; }
 }
 
+/** sharp downscale: halve step by step, then one high-quality draw (a single 4x drawImage aliases badly) */
+export function hqDraw(g, img, x, y, w, h) {
+  let src = img, sw = img.naturalWidth || img.width, sh = img.naturalHeight || img.height;
+  while (sw > w * 2 && sh > h * 2) {
+    const c = document.createElement('canvas'); c.width = Math.round(sw / 2); c.height = Math.round(sh / 2);
+    const cg = c.getContext('2d'); cg.imageSmoothingQuality = 'high'; cg.drawImage(src, 0, 0, c.width, c.height);
+    src = c; sw = c.width; sh = c.height;
+  }
+  g.imageSmoothingQuality = 'high'; g.drawImage(src, x, y, w, h);
+}
+
 /** load an <img> into state (pixels, background, accent). call segmentAll() after */
 export function loadImage(img) {
   const W = 1080, H = Math.round(img.naturalHeight * W / img.naturalWidth / 2) * 2;
   S.W = W; S.H = H;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
-  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, W, H);
+  const g = c.getContext('2d', { willReadFrequently: true }); hqDraw(g, img, 0, 0, W, H);
   S.D = g.getImageData(0, 0, W, H).data; S.img = c; S.srcW = img.naturalWidth;
   buildBackground();
   // accent: most vivid colour covering a real share of the poster
@@ -344,7 +355,7 @@ export function placeLayer(L) {
 export function makeLayerData(L) {
   const c = document.createElement('canvas'); c.width = S.W; c.height = S.H;
   const g = c.getContext('2d', { willReadFrequently: true });
-  g.drawImage(L.im, L.x, L.y, L.nw * L.s, L.nh * L.s);
+  hqDraw(g, L.im, L.x, L.y, L.nw * L.s, L.nh * L.s);
   L.D = g.getImageData(0, 0, S.W, S.H).data;
 }
 function segmentLayer(L, idx) {
