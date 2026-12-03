@@ -16,6 +16,10 @@ export const S = {
   outro: false,          // elements leave at the end (for looping videos)
   format: 'mp4',         // mp4 | gif
   sel: null,             // element selected in the editor
+  manual: [],            // boxes the user marked by hand, poster coords [x0,y0,x1,y1]
+  drawMode: false,       // dragging on the preview marks a new element
+  plate: null,           // textured posters: background without the elements
+  textured: false,
   name: 'poster',
   introEnd: 4,           // when the last entrance animation finishes
 };

@@ -137,11 +137,14 @@ function drawNode(g, n, t, P) {
   g.restore();
 }
 
+// hand-marked elements sit on top of what they were cut out of, later marks on top of earlier ones
+const drawOrder = () => [...S.nodes].sort((a, b) => (a.manualIdx ?? -1) - (b.manualIdx ?? -1));
+
 let parts = [];
 export function seedParts() { let s = 7; const r = () => (s = s * 16807 % 2147483647) / 2147483647; parts = Array.from({ length: 80 }, () => ({ x: r(), y: r(), v: r(), l: r(), w: r() })); }
 seedParts();
 
-/** opts: { boxes: bool, sel: node | null } */
+/** opts: { boxes: bool, sel: node | null, drag: [x0,y0,x1,y1] | null } */
 export function render(g, t, opts = {}) {
   const { W, H } = outSize(), L = layout(W, H);
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
@@ -154,9 +157,10 @@ export function render(g, t, opts = {}) {
     g.save(); g.translate(W / 2, H / 2); g.scale(z, z); g.drawImage(S.img, -S.W / 2, -S.H / 2, S.W, S.H); g.restore();
     B.draw(g, t, env); return;
   }
+  if (S.plate) { g.setTransform(L.sc, 0, 0, L.sc, L.ox, L.oy); g.drawImage(S.plate, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0); }
   B.draw(g, t, env);
   g.setTransform(L.sc, 0, 0, L.sc, L.ox, L.oy);
-  const P = preset(); for (const n of S.nodes) drawNode(g, n, t, P);
+  const P = preset(); for (const n of drawOrder()) drawNode(g, n, t, P);
   if (opts.boxes) {
     g.lineWidth = 4; g.font = '600 26px Inter,sans-serif';
     for (const n of S.flat) {
@@ -167,6 +171,12 @@ export function render(g, t, opts = {}) {
     }
     g.setLineDash([]);
   }
+  if (opts.drag) {
+    const [a, b, c, d] = opts.drag;
+    g.fillStyle = 'rgba(215,255,58,.18)'; g.fillRect(a, b, c - a, d - b);
+    g.lineWidth = 4; g.setLineDash([16, 10]); g.strokeStyle = '#0e0e0e'; g.strokeRect(a, b, c - a, d - b); g.setLineDash([]);
+  }
+  if (S.drawMode) for (const [a, b, c, d] of S.manual) { g.lineWidth = 3; g.setLineDash([6, 6]); g.strokeStyle = '#d7ff3a'; g.strokeRect(a, b, c - a, d - b); g.setLineDash([]); }
   if (opts.sel) {
     const [x0, y0, x1, y1] = opts.sel.box;
     g.lineWidth = 6; g.setLineDash([]); g.strokeStyle = '#0e0e0e'; g.strokeRect(x0 - 8, y0 - 8, x1 - x0 + 16, y1 - y0 + 16);
@@ -175,9 +185,12 @@ export function render(g, t, opts = {}) {
   }
 }
 
+/** output-canvas pixels -> poster pixels */
+export function toPoster(x, y) { const { W, H } = outSize(), L = layout(W, H); return [(x - L.ox) / L.sc, (y - L.oy) / L.sc]; }
+
 /** deepest element under a point given in output-canvas pixels */
 export function hitTest(x, y) {
-  const { W, H } = outSize(), L = layout(W, H), px = (x - L.ox) / L.sc, py = (y - L.oy) / L.sc;
+  const [px, py] = toPoster(x, y);
   let best = null;
   for (const n of S.flat) {
     const [x0, y0, x1, y1] = n.box;

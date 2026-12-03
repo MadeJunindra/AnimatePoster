@@ -1,6 +1,6 @@
 import { S, ROLE_NAMES, ROLE_COLORS } from './state.js';
-import { analyse } from './segment.js';
-import { render, schedule, outSize, hitTest } from './render.js';
+import { loadImage, segmentAll } from './segment.js';
+import { render, schedule, outSize, hitTest, toPoster } from './render.js';
 import { exportVideo } from './export.js';
 import { PRESETS, ENTRANCES, LOOPS, EXTRAS, ROLES, roleOf, roleKey } from './effects/animations.js';
 import { BACKGROUNDS } from './effects/backgrounds.js';
@@ -61,7 +61,8 @@ function loadBlob(blob, label) {
   const url = URL.createObjectURL(blob), img = new Image();
   img.onload = () => {
     try {
-      const msg = analyse(img);
+      loadImage(img); S.manual = []; setDraw(false);
+      const msg = segmentAll();
       for (const n of S.flat) n.ov = {};
       S.sel = null; sizeCanvas(); schedule(); tags(); showEditor(); status(msg);
       $('empty').hidden = true; $('result').hidden = true; restart();
@@ -93,8 +94,25 @@ function fill(sel, reg, presetId, presetName) {
   const o = document.createElement('option'); o.value = ''; o.textContent = `Ikut preset (${presetName})`; sel.append(o);
   for (const [id, e] of Object.entries(reg)) { const x = document.createElement('option'); x.value = id; x.textContent = e.name; sel.append(x); }
 }
+/** re-run detection after the hand-marked boxes changed; keep edits of elements whose box is unchanged */
+function resegment(selectIdx) {
+  const keep = new Map(S.flat.map(n => [n.box.join(','), n.ov]));
+  const msg = segmentAll();
+  for (const n of S.flat) n.ov = keep.get(n.box.join(',')) || {};
+  S.sel = selectIdx != null ? S.flat.find(n => n.manualIdx === selectIdx) || null : null;
+  schedule(); tags(); showEditor(); status(msg); restart();
+}
+function setDraw(on) {
+  S.drawMode = on; $('mark').setAttribute('aria-pressed', on); $('mark').textContent = on ? 'Selesai menandai' : 'Tandai elemen manual';
+  $('markHint').hidden = !on; $('frame').classList.toggle('drawing', on);
+}
+$('mark').onclick = () => { setDraw(!S.drawMode); if (S.drawMode) { S.sel = null; showEditor(); } };
+$('unmarkAll').onclick = () => { S.manual = []; resegment(); };
+$('edUnmark').onclick = () => { const n = S.sel; if (!n || n.manualIdx == null) return; S.manual.splice(n.manualIdx, 1); resegment(); };
+
 function showEditor() {
   const n = S.sel;
+  $('unmarkAll').hidden = !S.manual.length; $('edUnmark').hidden = !(n && n.manualIdx != null);
   $('edEmpty').hidden = !!n; $('ed').hidden = !n; $('resetAll').disabled = !S.flat.some(x => Object.keys(x.ov || {}).length);
   if (!n) return;
   const P = PRESETS[S.preset], k = roleKey(n);
@@ -130,16 +148,35 @@ $('edReset').onclick = () => { if (S.sel) { S.sel.ov = {}; schedule(); tags(); s
 $('edDone').onclick = () => { S.sel = null; showEditor(); };
 $('resetAll').onclick = () => { for (const n of S.flat) n.ov = {}; S.sel = null; schedule(); tags(); showEditor(); restart(); };
 
+const canvasXY = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
+let drag = null;
+cv.addEventListener('pointerdown', e => {
+  if (!S.drawMode || !S.img) return;
+  e.preventDefault(); cv.setPointerCapture(e.pointerId);
+  const p = toPoster(...canvasXY(e)); drag = { a: p, b: p };
+});
+cv.addEventListener('pointermove', e => { if (drag) drag.b = toPoster(...canvasXY(e)); });
+cv.addEventListener('pointerup', e => {
+  if (!drag) return; drag.b = toPoster(...canvasXY(e));
+  const cl = (v, m) => Math.max(0, Math.min(m, v));
+  const box = [cl(Math.min(drag.a[0], drag.b[0]), S.W), cl(Math.min(drag.a[1], drag.b[1]), S.H), cl(Math.max(drag.a[0], drag.b[0]), S.W), cl(Math.max(drag.a[1], drag.b[1]), S.H)];
+  drag = null;
+  if (box[2] - box[0] < 12 || box[3] - box[1] < 12) return;
+  S.manual.push(box.map(Math.round)); status('Memproses…');
+  setTimeout(() => resegment(S.manual.length - 1), 20);
+});
+const dragBox = () => drag && [Math.min(drag.a[0], drag.b[0]), Math.min(drag.a[1], drag.b[1]), Math.max(drag.a[0], drag.b[0]), Math.max(drag.a[1], drag.b[1])];
+
 cv.addEventListener('click', e => {
-  if (!S.img || !S.nodes.length) return;
-  const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * cv.width / r.width, y = (e.clientY - r.top) * cv.height / r.height;
+  if (S.drawMode || !S.img || !S.nodes.length) return;
+  const [x, y] = canvasXY(e);
   const n = hitTest(x, y);
   // clicking the same spot again walks up to the card that holds it
   S.sel = n && S.sel && (S.sel === n) && n.parent ? n.parent : n;
   showEditor();
   if (S.sel && matchMedia('(max-width:820px)').matches) $('edCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.sel) { S.sel = null; showEditor(); } });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (S.drawMode) setDraw(false); else if (S.sel) { S.sel = null; showEditor(); } });
 
 /* ---------- playback ---------- */
 $('dur').oninput = e => { S.dur = +e.target.value; $('durv').textContent = S.dur + ' dtk'; save(); if (S.img) schedule(); };
@@ -153,7 +190,7 @@ function loop() {
   if (!exporting && S.img) {
     let t = S.tPause;
     if (S.playing) { t = ((performance.now() - S.t0) / 1000) % S.dur; S.tPause = t; $('scrub').value = Math.round(t / S.dur * 1000); }
-    render(ctx, t, { boxes: S.boxes, sel: S.sel });
+    render(ctx, t, { boxes: S.boxes, sel: S.sel, drag: dragBox() });
   }
   requestAnimationFrame(loop);
 }

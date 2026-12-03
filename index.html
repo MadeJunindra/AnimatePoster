@@ -46,6 +46,8 @@
     </section>
     <section class="card" id="edCard">
       <div class="row between"><h2 id="edHead" style="margin:0">Edit per elemen</h2><button class="link" id="resetAll" type="button" disabled>Reset semua</button></div>
+      <div class="row" style="margin-bottom:8px"><button class="btn" id="mark" type="button" aria-pressed="false">Tandai elemen manual</button><button class="link" id="unmarkAll" type="button" hidden>Hapus semua tanda</button></div>
+      <p class="note" id="markHint" hidden>Tarik kotak di preview mengelilingi elemen (kartu, tombol, logo, orang). Elemen itu dipisah dari yang lain dan bisa dianimasikan sendiri.</p>
       <p class="note" id="edEmpty">Klik elemen di preview untuk mengatur animasinya sendiri. Klik lagi di tempat yang sama untuk memilih kartu yang membungkusnya.</p>
       <div id="ed" hidden>
         <p class="edtitle" id="edTitle"></p>
@@ -58,7 +60,7 @@
         <div class="gap"><div class="lab"><label for="edDelay">Geser waktu muncul</label><b id="edDelayV">0.0 dtk</b></div>
         <input type="range" id="edDelay" min="-1" max="3" step="0.1" value="0"></div>
         <label class="chk"><input type="checkbox" id="edHide"> Sembunyikan elemen ini</label>
-        <div class="row"><button class="btn" id="edReset" type="button">Reset elemen</button><button class="btn" id="edDone" type="button">Selesai</button></div>
+        <div class="row"><button class="btn" id="edReset" type="button">Reset elemen</button><button class="btn" id="edDone" type="button">Selesai</button><button class="link" id="edUnmark" type="button" hidden>Hapus tanda ini</button></div>
       </div>
     </section>
     <section class="card">
