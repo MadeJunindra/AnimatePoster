@@ -257,7 +257,7 @@ function makeLayer(n) {
     const k = y * w + x, i = ((y0 + y) * S.W + x0 + x) * 4, o = k * 4;
     P[o] = S.D[i]; P[o + 1] = S.D[i + 1]; P[o + 2] = S.D[i + 2];
     const vis = n.mask ? n.mask[k] : !(A[k] || (B && B[k]));
-    P[o + 3] = vis ? 255 : 0;
+    P[o + 3] = vis ? S.D[i + 3] : 0; // layers keep their own soft edges
     if (hole && vis && TAKEN[i >> 2]) hole[k] = 1;
   }
   if (hole) inpaint(P, w, h, hole);
@@ -330,15 +330,42 @@ export function loadImage(img) {
   S.accent = bs > 60 ? best : (light ? [14, 14, 14] : [255, 255, 255]);
 }
 
-/** detect elements (keeps hand-marked boxes in S.manual). returns a short status line */
+/** a transparent PNG at poster size: transparent = background, everything else = elements */
+export function makeLayerData(img) {
+  const W = S.W, H = S.H, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  const ar = img.naturalWidth / img.naturalHeight, same = Math.abs(ar - W / H) < .01;
+  if (same) g.drawImage(img, 0, 0, W, H);
+  else { const sc = Math.min(W / img.naturalWidth, H / img.naturalHeight), w = img.naturalWidth * sc, h = img.naturalHeight * sc; g.drawImage(img, (W - w) / 2, (H - h) / 2, w, h); }
+  return { D: g.getImageData(0, 0, W, H).data, same };
+}
+function segmentLayer(L, idx) {
+  const save = { D: S.D, bg: S.bg, BGM, TAKEN, manual: S.manual, nodes: S.nodes };
+  try {
+    S.D = L.D; S.bg = save.bg.slice(); S.manual = []; TAKEN = null; // new bg reference: near() then reads the mask below
+    BGM = new Uint8Array(S.W * S.H); for (let k = 0; k < BGM.length; k++) BGM[k] = L.D[k * 4 + 3] < 16 ? 1 : 0;
+    const nodes = segment([0, 0, S.W, S.H], [S.bg], 0, null); buildLayers(nodes);
+    S.nodes = nodes; classify();
+    for (const n of nodes) n.layer = idx + 1;
+    return nodes;
+  } finally { S.D = save.D; S.bg = save.bg; BGM = save.BGM; TAKEN = save.TAKEN; S.manual = save.manual; S.nodes = save.nodes; }
+}
+
+/** detect elements (keeps hand-marked boxes in S.manual, adds S.layers on top). returns a short status line */
 export function segmentAll() {
   const W = S.W, H = S.H;
   let bgShare;
   if (BGM) { let s = 0; for (let k = 0; k < BGM.length; k += 7) s += BGM[k]; bgShare = s / Math.ceil(BGM.length / 7); }
   else { let n = 0, t = 0; for (let i = 0; i < S.D.length; i += 28) { t++; if (dAt(i, S.bg) < 26) n++; } bgShare = n / t; }
-  S.nodes = [];
+  S.nodes = []; S.basePlate = null;
   if (bgShare > .2 || S.manual.length) { S.nodes = segment([0, 0, W, H], [S.bg], 0, null); buildLayers(S.nodes); classify(); }
+  const baseCount = S.nodes.length;
+  let layerNodes = [];
+  S.layers.forEach((L, i) => { layerNodes = layerNodes.concat(segmentLayer(L, i)); });
+  if (!baseCount && layerNodes.length) S.basePlate = S.img; // busy poster + layers: poster stays still behind them
+  S.nodes = S.nodes.concat(layerNodes);
   S.flat = []; const f = ns => { for (const x of ns) { S.flat.push(x); f(x.children); } }; f(S.nodes);
   const tex = S.textured ? ' Latar bertekstur dipertahankan.' : '';
-  return S.nodes.length ? `${S.flat.length} elemen terdeteksi.${tex}` : 'Latar poster terlalu ramai untuk dipotong otomatis. Dipakai efek zoom pelan; tandai elemen manual untuk menganimasikannya.';
+  const lay = S.layers.length ? ` ${S.layers.length} layer ditumpuk.` : '';
+  return S.nodes.length ? `${S.flat.length} elemen terdeteksi.${tex}${lay}` : 'Latar poster terlalu ramai untuk dipotong otomatis. Dipakai efek zoom pelan; tandai elemen manual atau tambah layer untuk menganimasikannya.';
 }

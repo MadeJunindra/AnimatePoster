@@ -11,6 +11,8 @@ Ubah poster story (1080×1920) jadi video animasi MP4 untuk IG Story, langsung d
 
 Latar polos dan latar bertekstur halus (pola, grain) dideteksi otomatis; teksturnya tetap dipertahankan di video. Elemen yang saling menempel/tumpang-tindih (kartu di atas ilustrasi, tombol di atas gambar) bisa dipisah dengan **Tandai elemen manual**: tarik kotak di sekelilingnya. Poster berlatar foto penuh tanpa tanda manual dapat efek zoom pelan.
 
+**Layer (hasil paling bersih):** ekspor poster dasar tanpa elemen tertentu (mis. tombol DM), lalu ekspor elemen itu sebagai PNG transparan berukuran sama dengan poster (1080×1920) di posisi aslinya. Klik **Tambah layer** atau drag poster + semua PNG sekaligus: gambar tanpa transparansi jadi poster dasar, PNG transparan jadi layer di atasnya. Bagian transparan dianggap latar, jadi elemen di layer terpotong rapi tanpa perlu menebak isi di belakangnya.
+
 ## Struktur
 ```
 index.html                 halaman utama

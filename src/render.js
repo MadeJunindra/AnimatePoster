@@ -138,7 +138,8 @@ function drawNode(g, n, t, P) {
 }
 
 // hand-marked elements sit on top of what they were cut out of, later marks on top of earlier ones
-const drawOrder = () => [...S.nodes].sort((a, b) => (a.manualIdx ?? -1) - (b.manualIdx ?? -1));
+const zOf = n => (n.layer || 0) * 1000 + (n.manualIdx ?? -1);
+const drawOrder = () => [...S.nodes].sort((a, b) => zOf(a) - zOf(b));
 
 let parts = [];
 export function seedParts() { let s = 7; const r = () => (s = s * 16807 % 2147483647) / 2147483647; parts = Array.from({ length: 80 }, () => ({ x: r(), y: r(), v: r(), l: r(), w: r() })); }
@@ -157,7 +158,8 @@ export function render(g, t, opts = {}) {
     g.save(); g.translate(W / 2, H / 2); g.scale(z, z); g.drawImage(S.img, -S.W / 2, -S.H / 2, S.W, S.H); g.restore();
     B.draw(g, t, env); return;
   }
-  if (S.plate) { g.setTransform(L.sc, 0, 0, L.sc, L.ox, L.oy); g.drawImage(S.plate, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0); }
+  const plate = S.basePlate || S.plate;
+  if (plate) { g.setTransform(L.sc, 0, 0, L.sc, L.ox, L.oy); g.drawImage(plate, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0); }
   B.draw(g, t, env);
   g.setTransform(L.sc, 0, 0, L.sc, L.ox, L.oy);
   const P = preset(); for (const n of drawOrder()) drawNode(g, n, t, P);

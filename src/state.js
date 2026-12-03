@@ -19,6 +19,8 @@ export const S = {
   manual: [],            // boxes the user marked by hand, poster coords [x0,y0,x1,y1]
   drawMode: false,       // dragging on the preview marks a new element
   plate: null,           // textured posters: background without the elements
+  layers: [],            // extra transparent PNGs stacked on the poster: { name, D, same }
+  basePlate: null,       // busy poster used as a still background behind layers
   textured: false,
   name: 'poster',
   introEnd: 4,           // when the last entrance animation finishes

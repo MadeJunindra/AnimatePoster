@@ -1,5 +1,5 @@
 import { S, ROLE_NAMES, ROLE_COLORS } from './state.js';
-import { loadImage, segmentAll } from './segment.js';
+import { loadImage, segmentAll, makeLayerData } from './segment.js';
 import { render, schedule, outSize, hitTest, toPoster } from './render.js';
 import { exportVideo } from './export.js';
 import { PRESETS, ENTRANCES, LOOPS, EXTRAS, ROLES, roleOf, roleKey } from './effects/animations.js';
@@ -57,15 +57,16 @@ function tags() {
   const ul = $('tags'); ul.textContent = '';
   for (const [k, v] of Object.entries(cnt)) { const li = document.createElement('li'), sp = document.createElement('span'); sp.style.background = v.c; li.append(sp, `${k} ${v.n}`); ul.append(li); }
 }
-function loadBlob(blob, label) {
+function loadBlob(blob, label, keepLayers = false, then) {
   const url = URL.createObjectURL(blob), img = new Image();
   img.onload = () => {
     try {
-      loadImage(img); S.manual = []; setDraw(false);
+      loadImage(img); S.manual = []; if (!keepLayers) S.layers = []; setDraw(false); layerList();
       const msg = segmentAll();
       for (const n of S.flat) n.ov = {};
       S.sel = null; sizeCanvas(); schedule(); tags(); showEditor(); status(msg);
       $('empty').hidden = true; $('result').hidden = true; restart();
+      if (then) then();
     } catch (e) { status('Gagal membaca gambar: ' + e.message); }
     URL.revokeObjectURL(url);
   };
@@ -76,15 +77,55 @@ function loadBlob(blob, label) {
 }
 
 $('pick').onclick = () => $('file').click();
-$('file').onchange = e => { const f = e.target.files[0]; if (f) loadBlob(f, f.name); e.target.value = ''; };
+$('file').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; routeFiles(fs); };
 const stage = $('stage'); let depth = 0;
 stage.addEventListener('dragenter', e => { e.preventDefault(); depth++; stage.classList.add('over'); });
 stage.addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; stage.classList.remove('over'); } });
 stage.addEventListener('dragover', e => e.preventDefault());
 stage.addEventListener('drop', e => {
   e.preventDefault(); depth = 0; stage.classList.remove('over');
-  const f = [...e.dataTransfer.files].find(f => f.type.startsWith('image/')); if (f) loadBlob(f, f.name);
+  routeFiles([...e.dataTransfer.files]);
 });
+
+/* ---------- layers: transparent PNGs stacked on the poster ---------- */
+const readImg = blob => new Promise((res, rej) => { const u = URL.createObjectURL(blob), im = new Image(); im.onload = () => { URL.revokeObjectURL(u); res(im); }; im.onerror = rej; im.src = u; });
+function hasAlpha(im) {
+  const c = document.createElement('canvas'), w = 256, h = Math.max(1, Math.round(im.naturalHeight * 256 / im.naturalWidth)); c.width = w; c.height = h;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, w, h); const d = g.getImageData(0, 0, w, h).data;
+  for (let i = 3; i < d.length; i += 4) if (d[i] < 250) return true; return false;
+}
+async function addLayers(files) {
+  if (!S.img) { status('Masukkan poster dasar dulu, baru tambah layer.'); return; }
+  let odd = 0;
+  for (const f of files) {
+    try { const im = await readImg(f); const L = makeLayerData(im); if (!L.same) odd++; S.layers.push({ name: f.name || 'Layer', ...L }); }
+    catch { status(`${f.name} tidak bisa dibaca.`); }
+  }
+  layerList(); resegment();
+  if (odd) status($('status').textContent + ` ${odd} layer ukurannya beda dari poster, jadi diletakkan di tengah.`);
+}
+/** dropped files: opaque image = new base poster, transparent PNGs = layers on top */
+async function routeFiles(files) {
+  files = files.filter(f => f.type.startsWith('image/')); if (!files.length) return;
+  const info = [];
+  for (const f of files) { try { info.push({ f, alpha: hasAlpha(await readImg(f)) }); } catch { /* skip */ } }
+  const base = info.find(x => !x.alpha), layers = info.filter(x => x !== base && x.alpha).map(x => x.f);
+  if (base) loadBlob(base.f, base.f.name, false, () => { if (layers.length) addLayers(layers); });
+  else if (layers.length) addLayers(layers);
+}
+function layerList() {
+  const ul = $('layers'); ul.textContent = ''; ul.hidden = !S.layers.length; $('layerNote').hidden = S.layers.length < 2;
+  S.layers.forEach((L, i) => {
+    const li = document.createElement('li'), nm = document.createElement('span'); nm.textContent = `${i + 1}. ${L.name}`; li.append(nm);
+    const mk = (txt, label, fn, dis) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'mini'; b.textContent = txt; b.setAttribute('aria-label', label); b.disabled = dis; b.onclick = fn; li.append(b); };
+    mk('↑', 'Naikkan layer', () => { [S.layers[i], S.layers[i + 1]] = [S.layers[i + 1], S.layers[i]]; layerList(); resegment(); }, i === S.layers.length - 1);
+    mk('↓', 'Turunkan layer', () => { [S.layers[i], S.layers[i - 1]] = [S.layers[i - 1], S.layers[i]]; layerList(); resegment(); }, i === 0);
+    mk('✕', 'Hapus layer', () => { S.layers.splice(i, 1); layerList(); resegment(); }, false);
+    ul.append(li);
+  });
+}
+$('addLayer').onclick = () => $('layerFile').click();
+$('layerFile').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) addLayers(fs); };
 document.addEventListener('paste', e => { const it = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/')); if (it) loadBlob(it.getAsFile(), 'Gambar tempelan'); });
 if ('launchQueue' in window) window.launchQueue.setConsumer(async p => { if (p.files?.length) { const f = await p.files[0].getFile(); loadBlob(f, f.name); } });
 
@@ -96,9 +137,10 @@ function fill(sel, reg, presetId, presetName) {
 }
 /** re-run detection after the hand-marked boxes changed; keep edits of elements whose box is unchanged */
 function resegment(selectIdx) {
-  const keep = new Map(S.flat.map(n => [n.box.join(','), n.ov]));
+  const key = n => (n.layer || 0) + ':' + n.box.join(',');
+  const keep = new Map(S.flat.map(n => [key(n), n.ov]));
   const msg = segmentAll();
-  for (const n of S.flat) n.ov = keep.get(n.box.join(',')) || {};
+  for (const n of S.flat) n.ov = keep.get(key(n)) || {};
   S.sel = selectIdx != null ? S.flat.find(n => n.manualIdx === selectIdx) || null : null;
   schedule(); tags(); showEditor(); status(msg); restart();
 }

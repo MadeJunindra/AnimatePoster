@@ -31,8 +31,13 @@
     <section class="card">
       <h2>Poster</h2>
       <div class="row"><button class="btn" id="pick" type="button">Pilih gambar</button><span class="note" id="fname"></span></div>
-      <input type="file" id="file" accept="image/*" hidden>
-      <p class="note">Bisa juga drag &amp; drop atau tempel (Ctrl+V). Paling bagus untuk poster berlatar polos.</p>
+      <input type="file" id="file" accept="image/*" multiple hidden>
+      <p class="note">Bisa juga drag &amp; drop atau tempel (Ctrl+V).</p>
+      <div class="row gap"><button class="btn" id="addLayer" type="button">Tambah layer</button><span class="note">PNG transparan seukuran poster, ditumpuk di atasnya</span></div>
+      <input type="file" id="layerFile" accept="image/png,image/webp" multiple hidden>
+      <ol class="layers" id="layers" hidden></ol>
+      <p class="note" id="layerNote" hidden>Nomor lebih besar tampil paling atas.</p>
+      <p class="note">Tips: ekspor poster tanpa tombol/elemen tertentu, lalu ekspor elemen itu sebagai PNG transparan 1080×1920 di posisi aslinya. Drag semuanya sekaligus juga bisa.</p>
     </section>
     <section class="card">
       <h2>Efek animasi</h2>
