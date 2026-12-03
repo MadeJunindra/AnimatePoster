@@ -13,6 +13,8 @@ Latar polos dan latar bertekstur halus (pola, grain) dideteksi otomatis; tekstur
 
 **Layer (hasil paling bersih):** ekspor poster dasar tanpa elemen tertentu (mis. tombol DM), lalu ekspor elemen itu sebagai PNG transparan berukuran sama dengan poster (1080×1920) di posisi aslinya. Klik **Tambah layer** atau drag poster + semua PNG sekaligus: gambar tanpa transparansi jadi poster dasar, PNG transparan jadi layer di atasnya. Bagian transparan dianggap latar, jadi elemen di layer terpotong rapi tanpa perlu menebak isi di belakangnya.
 
+PNG yang bukan seukuran poster (mis. vector tombol saja) ditaruh di tengah dan langsung masuk mode **Atur posisi**: geser di preview, tarik kotak kuning di sudut untuk ubah ukuran (atau slider), tombol panah untuk geser halus, lalu **Selesai**. Posisi layer bisa diatur ulang kapan saja lewat tombol **Atur** di daftar layer.
+
 ## Struktur
 ```
 index.html                 halaman utama

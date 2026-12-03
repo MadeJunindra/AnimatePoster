@@ -33,10 +33,17 @@
       <div class="row"><button class="btn" id="pick" type="button">Pilih gambar</button><span class="note" id="fname"></span></div>
       <input type="file" id="file" accept="image/*" multiple hidden>
       <p class="note">Bisa juga drag &amp; drop atau tempel (Ctrl+V).</p>
-      <div class="row gap"><button class="btn" id="addLayer" type="button">Tambah layer</button><span class="note">PNG transparan seukuran poster, ditumpuk di atasnya</span></div>
+      <div class="row gap"><button class="btn" id="addLayer" type="button">Tambah layer</button><span class="note">PNG transparan: seukuran poster (otomatis pas) atau elemen saja (atur posisinya)</span></div>
       <input type="file" id="layerFile" accept="image/png,image/webp" multiple hidden>
       <ol class="layers" id="layers" hidden></ol>
       <p class="note" id="layerNote" hidden>Nomor lebih besar tampil paling atas.</p>
+      <div class="pos" id="pos" hidden>
+        <p class="edtitle">Atur posisi: <span id="posName"></span></p>
+        <p class="note">Geser layer di preview. Tarik kotak kuning di sudut untuk mengubah ukuran. Tombol panah untuk geser halus.</p>
+        <div class="lab gap"><label for="posSize">Ukuran</label><b id="posSizeV">100%</b></div>
+        <input type="range" id="posSize" min="5" max="300" step="1" value="100">
+        <div class="row"><button class="btn" id="posCenter" type="button">Ke tengah</button><button class="btn go-sm" id="posDone" type="button">Selesai</button></div>
+      </div>
       <p class="note">Tips: ekspor poster tanpa tombol/elemen tertentu, lalu ekspor elemen itu sebagai PNG transparan 1080×1920 di posisi aslinya. Drag semuanya sekaligus juga bisa.</p>
     </section>
     <section class="card">

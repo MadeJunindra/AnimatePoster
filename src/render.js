@@ -145,7 +145,7 @@ let parts = [];
 export function seedParts() { let s = 7; const r = () => (s = s * 16807 % 2147483647) / 2147483647; parts = Array.from({ length: 80 }, () => ({ x: r(), y: r(), v: r(), l: r(), w: r() })); }
 seedParts();
 
-/** opts: { boxes: bool, sel: node | null, drag: [x0,y0,x1,y1] | null } */
+/** opts: { boxes, sel: node, drag: [x0,y0,x1,y1], pos: layer being positioned, posIdx } */
 export function render(g, t, opts = {}) {
   const { W, H } = outSize(), L = layout(W, H);
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
@@ -162,7 +162,16 @@ export function render(g, t, opts = {}) {
   if (plate) { g.setTransform(L.sc, 0, 0, L.sc, L.ox, L.oy); g.drawImage(plate, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0); }
   B.draw(g, t, env);
   g.setTransform(L.sc, 0, 0, L.sc, L.ox, L.oy);
-  const P = preset(); for (const n of drawOrder()) drawNode(g, n, t, P);
+  const P = preset();
+  for (const n of drawOrder()) if (!(opts.pos && n.layer === opts.posIdx + 1)) drawNode(g, n, t, P);
+  if (opts.pos) { // layer being positioned: draw it whole, with its box and corner handles
+    const L = opts.pos, w = L.nw * L.s, h = L.nh * L.s;
+    g.drawImage(L.im, L.x, L.y, w, h);
+    g.lineWidth = 4; g.setLineDash([16, 10]); g.strokeStyle = '#0e0e0e'; g.strokeRect(L.x, L.y, w, h); g.setLineDash([]);
+    for (const [x, y] of [[L.x, L.y], [L.x + w, L.y], [L.x, L.y + h], [L.x + w, L.y + h]]) {
+      g.fillStyle = '#d7ff3a'; g.fillRect(x - 16, y - 16, 32, 32); g.lineWidth = 4; g.strokeStyle = '#0e0e0e'; g.strokeRect(x - 16, y - 16, 32, 32);
+    }
+  }
   if (opts.boxes) {
     g.lineWidth = 4; g.font = '600 26px Inter,sans-serif';
     for (const n of S.flat) {

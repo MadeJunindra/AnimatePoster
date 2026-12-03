@@ -319,7 +319,7 @@ export function loadImage(img) {
   S.W = W; S.H = H;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, W, H);
-  S.D = g.getImageData(0, 0, W, H).data; S.img = c;
+  S.D = g.getImageData(0, 0, W, H).data; S.img = c; S.srcW = img.naturalWidth;
   buildBackground();
   // accent: most vivid colour covering a real share of the poster
   const m = new Map(), D = S.D; let n = 0;
@@ -330,14 +330,22 @@ export function loadImage(img) {
   S.accent = bs > 60 ? best : (light ? [14, 14, 14] : [255, 255, 255]);
 }
 
-/** a transparent PNG at poster size: transparent = background, everything else = elements */
-export function makeLayerData(img) {
-  const W = S.W, H = S.H, c = document.createElement('canvas'); c.width = W; c.height = H;
+/** where a layer image sits on the poster: full frame if it has the poster's shape,
+ *  otherwise at the poster's own pixel density (or half the width) in the middle */
+export function placeLayer(L) {
+  const W = S.W, H = S.H;
+  if (Math.abs(L.nw / L.nh - W / H) < .01) { L.s = W / L.nw; L.x = 0; L.y = 0; return; }
+  let s = S.srcW ? W / S.srcW : 1; const w = L.nw * s;
+  if (w > W * .9 || w < W * .08) s = W * .5 / L.nw;
+  if (L.nh * s > H * .9) s = H * .9 / L.nh;
+  L.s = s; L.x = (W - L.nw * s) / 2; L.y = (H - L.nh * s) / 2;
+}
+/** draw a layer at its position into poster-sized pixels: transparent = background, the rest = elements */
+export function makeLayerData(L) {
+  const c = document.createElement('canvas'); c.width = S.W; c.height = S.H;
   const g = c.getContext('2d', { willReadFrequently: true });
-  const ar = img.naturalWidth / img.naturalHeight, same = Math.abs(ar - W / H) < .01;
-  if (same) g.drawImage(img, 0, 0, W, H);
-  else { const sc = Math.min(W / img.naturalWidth, H / img.naturalHeight), w = img.naturalWidth * sc, h = img.naturalHeight * sc; g.drawImage(img, (W - w) / 2, (H - h) / 2, w, h); }
-  return { D: g.getImageData(0, 0, W, H).data, same };
+  g.drawImage(L.im, L.x, L.y, L.nw * L.s, L.nh * L.s);
+  L.D = g.getImageData(0, 0, S.W, S.H).data;
 }
 function segmentLayer(L, idx) {
   const save = { D: S.D, bg: S.bg, BGM, TAKEN, manual: S.manual, nodes: S.nodes };

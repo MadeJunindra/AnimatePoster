@@ -1,5 +1,5 @@
 import { S, ROLE_NAMES, ROLE_COLORS } from './state.js';
-import { loadImage, segmentAll, makeLayerData } from './segment.js';
+import { loadImage, segmentAll, makeLayerData, placeLayer } from './segment.js';
 import { render, schedule, outSize, hitTest, toPoster } from './render.js';
 import { exportVideo } from './export.js';
 import { PRESETS, ENTRANCES, LOOPS, EXTRAS, ROLES, roleOf, roleKey } from './effects/animations.js';
@@ -61,7 +61,7 @@ function loadBlob(blob, label, keepLayers = false, then) {
   const url = URL.createObjectURL(blob), img = new Image();
   img.onload = () => {
     try {
-      loadImage(img); S.manual = []; if (!keepLayers) S.layers = []; setDraw(false); layerList();
+      loadImage(img); S.manual = []; if (!keepLayers) S.layers = []; S.posLayer = null; $('pos').hidden = true; $('frame').classList.remove('positioning'); setDraw(false); layerList();
       const msg = segmentAll();
       for (const n of S.flat) n.ov = {};
       S.sel = null; sizeCanvas(); schedule(); tags(); showEditor(); status(msg);
@@ -96,14 +96,38 @@ function hasAlpha(im) {
 }
 async function addLayers(files) {
   if (!S.img) { status('Masukkan poster dasar dulu, baru tambah layer.'); return; }
-  let odd = 0;
+  let firstOdd = -1;
   for (const f of files) {
-    try { const im = await readImg(f); const L = makeLayerData(im); if (!L.same) odd++; S.layers.push({ name: f.name || 'Layer', ...L }); }
-    catch { status(`${f.name} tidak bisa dibaca.`); }
+    try {
+      const im = await readImg(f), L = { name: f.name || 'Layer', im, nw: im.naturalWidth, nh: im.naturalHeight };
+      placeLayer(L); makeLayerData(L); S.layers.push(L);
+      if (L.s * L.nw < S.W - 1 && firstOdd < 0) firstOdd = S.layers.length - 1;
+    } catch { status(`${f.name} tidak bisa dibaca.`); }
   }
   layerList(); resegment();
-  if (odd) status($('status').textContent + ` ${odd} layer ukurannya beda dari poster, jadi diletakkan di tengah.`);
+  if (firstOdd >= 0) { startPos(firstOdd); status('Layer ditaruh di tengah. Geser dan ubah ukurannya di preview, lalu klik Selesai.'); }
 }
+
+/* ---------- moving / resizing a layer on the preview ---------- */
+function startPos(i) {
+  if (S.drawMode) setDraw(false);
+  S.posLayer = i; S.sel = null; showEditor();
+  const L = S.layers[i]; L.s0 = L.s0 || L.s;
+  $('pos').hidden = false; $('posName').textContent = L.name; $('posSize').value = Math.round(L.s / L.s0 * 100); $('posSizeV').textContent = $('posSize').value + '%';
+  $('frame').classList.add('positioning'); layerList();
+  if (matchMedia('(max-width:820px)').matches) $('stage').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function endPos() {
+  if (S.posLayer == null) return; const L = S.layers[S.posLayer];
+  S.posLayer = null; $('pos').hidden = true; $('frame').classList.remove('positioning');
+  if (L) { makeLayerData(L); }
+  layerList(); resegment();
+}
+const resizeAround = (L, s) => { const cx = L.x + L.nw * L.s / 2, cy = L.y + L.nh * L.s / 2; L.s = s; L.x = cx - L.nw * s / 2; L.y = cy - L.nh * s / 2; };
+$('posSize').oninput = e => { const L = S.layers[S.posLayer]; if (!L) return; resizeAround(L, L.s0 * e.target.value / 100); $('posSizeV').textContent = e.target.value + '%'; };
+$('posCenter').onclick = () => { const L = S.layers[S.posLayer]; if (!L) return; L.x = (S.W - L.nw * L.s) / 2; L.y = (S.H - L.nh * L.s) / 2; };
+$('posDone').onclick = endPos;
+
 /** dropped files: opaque image = new base poster, transparent PNGs = layers on top */
 async function routeFiles(files) {
   files = files.filter(f => f.type.startsWith('image/')); if (!files.length) return;
@@ -118,9 +142,11 @@ function layerList() {
   S.layers.forEach((L, i) => {
     const li = document.createElement('li'), nm = document.createElement('span'); nm.textContent = `${i + 1}. ${L.name}`; li.append(nm);
     const mk = (txt, label, fn, dis) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'mini'; b.textContent = txt; b.setAttribute('aria-label', label); b.disabled = dis; b.onclick = fn; li.append(b); };
-    mk('↑', 'Naikkan layer', () => { [S.layers[i], S.layers[i + 1]] = [S.layers[i + 1], S.layers[i]]; layerList(); resegment(); }, i === S.layers.length - 1);
-    mk('↓', 'Turunkan layer', () => { [S.layers[i], S.layers[i - 1]] = [S.layers[i - 1], S.layers[i]]; layerList(); resegment(); }, i === 0);
-    mk('✕', 'Hapus layer', () => { S.layers.splice(i, 1); layerList(); resegment(); }, false);
+    mk('Atur', 'Atur posisi layer', () => (S.posLayer === i ? endPos() : startPos(i)), false);
+    if (S.posLayer === i) li.classList.add('on');
+    mk('↑', 'Naikkan layer', () => { [S.layers[i], S.layers[i + 1]] = [S.layers[i + 1], S.layers[i]]; layerList(); resegment(); }, i === S.layers.length - 1 || S.posLayer != null);
+    mk('↓', 'Turunkan layer', () => { [S.layers[i], S.layers[i - 1]] = [S.layers[i - 1], S.layers[i]]; layerList(); resegment(); }, i === 0 || S.posLayer != null);
+    mk('✕', 'Hapus layer', () => { if (S.posLayer != null) { S.posLayer = null; $('pos').hidden = true; $('frame').classList.remove('positioning'); } S.layers.splice(i, 1); layerList(); resegment(); }, false);
     ul.append(li);
   });
 }
@@ -148,7 +174,7 @@ function setDraw(on) {
   S.drawMode = on; $('mark').setAttribute('aria-pressed', on); $('mark').textContent = on ? 'Selesai menandai' : 'Tandai elemen manual';
   $('markHint').hidden = !on; $('frame').classList.toggle('drawing', on);
 }
-$('mark').onclick = () => { setDraw(!S.drawMode); if (S.drawMode) { S.sel = null; showEditor(); } };
+$('mark').onclick = () => { if (S.posLayer != null) endPos(); setDraw(!S.drawMode); if (S.drawMode) { S.sel = null; showEditor(); } };
 $('unmarkAll').onclick = () => { S.manual = []; resegment(); };
 $('edUnmark').onclick = () => { const n = S.sel; if (!n || n.manualIdx == null) return; S.manual.splice(n.manualIdx, 1); resegment(); };
 
@@ -192,8 +218,36 @@ $('resetAll').onclick = () => { for (const n of S.flat) n.ov = {}; S.sel = null;
 
 const canvasXY = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
 let drag = null;
+let mv = null;
+const HANDLE = 44;
+function layerBox(L) { return [L.x, L.y, L.x + L.nw * L.s, L.y + L.nh * L.s]; }
 cv.addEventListener('pointerdown', e => {
-  if (!S.drawMode || !S.img) return;
+  if (S.posLayer == null) return;
+  const L = S.layers[S.posLayer], p = toPoster(...canvasXY(e)), [a, b, c, d] = layerBox(L);
+  const corner = [[a, b], [c, b], [a, d], [c, d]].some(([x, y]) => Math.abs(p[0] - x) < HANDLE && Math.abs(p[1] - y) < HANDLE);
+  const inside = p[0] >= a && p[0] <= c && p[1] >= b && p[1] <= d;
+  if (!corner && !inside) return;
+  e.preventDefault(); cv.setPointerCapture(e.pointerId);
+  const cx = (a + c) / 2, cy = (b + d) / 2;
+  mv = { kind: corner ? 'scale' : 'move', p0: p, x0: L.x, y0: L.y, s0: L.s, r0: Math.hypot(p[0] - cx, p[1] - cy) || 1 };
+});
+cv.addEventListener('pointermove', e => {
+  if (!mv) return; const L = S.layers[S.posLayer], p = toPoster(...canvasXY(e));
+  if (mv.kind === 'move') { L.x = mv.x0 + p[0] - mv.p0[0]; L.y = mv.y0 + p[1] - mv.p0[1]; }
+  else {
+    const cx = mv.x0 + L.nw * mv.s0 / 2, cy = mv.y0 + L.nh * mv.s0 / 2, r = Math.hypot(p[0] - cx, p[1] - cy);
+    L.s = Math.max(mv.s0 * .05, mv.s0 * r / mv.r0); L.x = cx - L.nw * L.s / 2; L.y = cy - L.nh * L.s / 2;
+    $('posSize').value = Math.round(L.s / L.s0 * 100); $('posSizeV').textContent = $('posSize').value + '%';
+  }
+});
+cv.addEventListener('pointerup', () => { mv = null; });
+document.addEventListener('keydown', e => {
+  if (S.posLayer == null || !e.key.startsWith('Arrow') || /INPUT|SELECT/.test(document.activeElement?.tagName || '')) return;
+  const L = S.layers[S.posLayer], k = e.shiftKey ? 10 : 2; e.preventDefault();
+  if (e.key === 'ArrowLeft') L.x -= k; if (e.key === 'ArrowRight') L.x += k; if (e.key === 'ArrowUp') L.y -= k; if (e.key === 'ArrowDown') L.y += k;
+});
+cv.addEventListener('pointerdown', e => {
+  if (!S.drawMode || !S.img || S.posLayer != null) return;
   e.preventDefault(); cv.setPointerCapture(e.pointerId);
   const p = toPoster(...canvasXY(e)); drag = { a: p, b: p };
 });
@@ -210,7 +264,7 @@ cv.addEventListener('pointerup', e => {
 const dragBox = () => drag && [Math.min(drag.a[0], drag.b[0]), Math.min(drag.a[1], drag.b[1]), Math.max(drag.a[0], drag.b[0]), Math.max(drag.a[1], drag.b[1])];
 
 cv.addEventListener('click', e => {
-  if (S.drawMode || !S.img || !S.nodes.length) return;
+  if (S.drawMode || S.posLayer != null || !S.img || !S.nodes.length) return;
   const [x, y] = canvasXY(e);
   const n = hitTest(x, y);
   // clicking the same spot again walks up to the card that holds it
@@ -218,7 +272,7 @@ cv.addEventListener('click', e => {
   showEditor();
   if (S.sel && matchMedia('(max-width:820px)').matches) $('edCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
-document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (S.drawMode) setDraw(false); else if (S.sel) { S.sel = null; showEditor(); } });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (S.posLayer != null) endPos(); else if (S.drawMode) setDraw(false); else if (S.sel) { S.sel = null; showEditor(); } });
 
 /* ---------- playback ---------- */
 $('dur').oninput = e => { S.dur = +e.target.value; $('durv').textContent = S.dur + ' dtk'; save(); if (S.img) schedule(); };
@@ -232,7 +286,7 @@ function loop() {
   if (!exporting && S.img) {
     let t = S.tPause;
     if (S.playing) { t = ((performance.now() - S.t0) / 1000) % S.dur; S.tPause = t; $('scrub').value = Math.round(t / S.dur * 1000); }
-    render(ctx, t, { boxes: S.boxes, sel: S.sel, drag: dragBox() });
+    render(ctx, t, { boxes: S.boxes, sel: S.sel, drag: dragBox(), pos: S.posLayer != null ? S.layers[S.posLayer] : null, posIdx: S.posLayer });
   }
   requestAnimationFrame(loop);
 }
@@ -243,6 +297,7 @@ let last = null;
 const progress = (p, msg) => { $('bar').hidden = false; $('barI').style.width = (p * 100).toFixed(1) + '%'; if (msg) status(msg); };
 $('export').onclick = async () => {
   if (!S.img || exporting) return;
+  if (S.posLayer != null) endPos();
   exporting = true; $('export').disabled = true; $('result').hidden = true;
   try {
     const { blob, ext } = await exportVideo(ctx, progress);

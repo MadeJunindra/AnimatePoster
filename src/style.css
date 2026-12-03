@@ -68,3 +68,8 @@ select:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
 .layers li span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mini{appearance:none;border:1px solid var(--line);background:transparent;color:var(--ink);width:44px;height:40px;border-radius:8px;font-size:16px;cursor:pointer}
 .mini:disabled{opacity:.35;cursor:default}
+.frame.positioning canvas{cursor:move;touch-action:none}
+.pos{margin-top:12px;border:2px solid var(--ink);border-radius:12px;padding:12px}
+.layers li.on{border-color:var(--ink);box-shadow:inset 3px 0 0 var(--lime)}
+.layers .mini:first-of-type{width:auto;padding:0 10px;font-size:14px}
+.go-sm{background:var(--lime);border-color:var(--onlime);color:var(--onlime)}

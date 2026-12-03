@@ -20,6 +20,7 @@ export const S = {
   drawMode: false,       // dragging on the preview marks a new element
   plate: null,           // textured posters: background without the elements
   layers: [],            // extra transparent PNGs stacked on the poster: { name, D, same }
+  posLayer: null,        // index of the layer being moved/resized on the preview
   basePlate: null,       // busy poster used as a still background behind layers
   textured: false,
   name: 'poster',
