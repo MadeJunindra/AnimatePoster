@@ -12,6 +12,10 @@ export const S = {
   bgfx: 'rain',          // background effect id (src/effects/backgrounds.js)
   boxes: false,          // draw detected boxes on the preview
   playing: true, t0: 0, tPause: 0,
+  ratio: '9:16',         // output ratio: 9:16 | 4:5 | 1:1
+  outro: false,          // elements leave at the end (for looping videos)
+  format: 'mp4',         // mp4 | gif
+  sel: null,             // element selected in the editor
   name: 'poster',
   introEnd: 4,           // when the last entrance animation finishes
 };

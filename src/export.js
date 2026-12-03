@@ -1,12 +1,18 @@
-// Video export. Prefers WebCodecs + mp4-muxer (frame-exact, faster than real time, real .mp4);
-// falls back to MediaRecorder recording the canvas in real time.
+// Video export.
+//   MP4: WebCodecs + mp4-muxer (frame-exact, faster than real time); falls back to MediaRecorder in real time.
+//   GIF: gifenc, 540px wide at 15 fps so the file stays small enough for WhatsApp.
 import { S } from './state.js';
-import { render } from './render.js';
+import { render, outSize } from './render.js';
 
 const FPS = 30;
+const tick = () => new Promise(r => setTimeout(r, 0));
 
 export async function exportVideo(previewCtx, onProgress) {
-  const W = S.W, H = S.H, N = Math.round(S.dur * FPS);
+  return S.format === 'gif' ? exportGif(previewCtx, onProgress) : exportMp4(previewCtx, onProgress);
+}
+
+async function exportMp4(previewCtx, onProgress) {
+  const { W, H } = outSize(), N = Math.round(S.dur * FPS);
   let cfg = null;
   if ('VideoEncoder' in window && window.Mp4Muxer) {
     for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.640033', 'avc1.42e028']) {
@@ -25,7 +31,7 @@ export async function exportVideo(previewCtx, onProgress) {
       render(g, i / FPS);
       const vf = new VideoFrame(oc, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
       enc.encode(vf, { keyFrame: i % 60 === 0 }); vf.close();
-      if (i % 5 === 0) { previewCtx.drawImage(oc, 0, 0); onProgress(i / N, `Membuat video… ${Math.round(i / N * 100)}%`); await new Promise(r => setTimeout(r, 0)); }
+      if (i % 5 === 0) { previewCtx.drawImage(oc, 0, 0); onProgress(i / N, `Membuat video… ${Math.round(i / N * 100)}%`); await tick(); }
       while (enc.encodeQueueSize > 8) await new Promise(r => setTimeout(r, 5));
     }
     await enc.flush(); muxer.finalize();
@@ -46,4 +52,24 @@ export async function exportVideo(previewCtx, onProgress) {
   });
   rec.stop(); await done;
   return { blob: new Blob(chunks, { type: mt.split(';')[0] }), ext: mt.includes('mp4') ? 'mp4' : 'webm' };
+}
+
+async function exportGif(previewCtx, onProgress) {
+  const { GIFEncoder, quantize, applyPalette } = await import('../vendor/gifenc.esm.js');
+  const { W, H } = outSize(), GF = 15, N = Math.round(S.dur * GF);
+  const gw = 540, gh = Math.round(H * gw / W / 2) * 2;
+  const full = document.createElement('canvas'); full.width = W; full.height = H; const fg = full.getContext('2d');
+  const small = document.createElement('canvas'); small.width = gw; small.height = gh; const sg = small.getContext('2d', { willReadFrequently: true });
+  const gif = GIFEncoder();
+  // one palette from a fully built frame keeps colours steady (no flicker)
+  render(fg, Math.min(S.introEnd + .2, S.dur * .7)); sg.drawImage(full, 0, 0, gw, gh);
+  const palette = quantize(sg.getImageData(0, 0, gw, gh).data, 256);
+  for (let i = 0; i < N; i++) {
+    render(fg, i / GF); sg.drawImage(full, 0, 0, gw, gh);
+    const { data } = sg.getImageData(0, 0, gw, gh);
+    gif.writeFrame(applyPalette(data, palette), gw, gh, { palette, delay: Math.round(1000 / GF) });
+    if (i % 3 === 0) { previewCtx.drawImage(full, 0, 0); onProgress(i / N, `Membuat GIF… ${Math.round(i / N * 100)}%`); await tick(); }
+  }
+  gif.finish();
+  return { blob: new Blob([gif.bytes()], { type: 'image/gif' }), ext: 'gif' };
 }

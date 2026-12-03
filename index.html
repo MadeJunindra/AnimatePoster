@@ -44,14 +44,37 @@
       <label class="chk"><input type="checkbox" id="boxes"> Tampilkan elemen yang terdeteksi</label>
       <ul class="tags" id="tags"></ul>
     </section>
+    <section class="card" id="edCard">
+      <div class="row between"><h2 id="edHead" style="margin:0">Edit per elemen</h2><button class="link" id="resetAll" type="button" disabled>Reset semua</button></div>
+      <p class="note" id="edEmpty">Klik elemen di preview untuk mengatur animasinya sendiri. Klik lagi di tempat yang sama untuk memilih kartu yang membungkusnya.</p>
+      <div id="ed" hidden>
+        <p class="edtitle" id="edTitle"></p>
+        <div class="fields">
+          <label for="edRole">Peran</label><select id="edRole"></select>
+          <label for="edIn">Efek masuk</label><select id="edIn"></select>
+          <label for="edLoop">Gerak setelahnya</label><select id="edLoop"></select>
+          <label for="edExtra">Tambahan</label><select id="edExtra"></select>
+        </div>
+        <div class="gap"><div class="lab"><label for="edDelay">Geser waktu muncul</label><b id="edDelayV">0.0 dtk</b></div>
+        <input type="range" id="edDelay" min="-1" max="3" step="0.1" value="0"></div>
+        <label class="chk"><input type="checkbox" id="edHide"> Sembunyikan elemen ini</label>
+        <div class="row"><button class="btn" id="edReset" type="button">Reset elemen</button><button class="btn" id="edDone" type="button">Selesai</button></div>
+      </div>
+    </section>
     <section class="card">
-      <div class="row" style="margin-bottom:12px"><button class="btn" id="play" type="button">Jeda</button><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Posisi waktu" style="flex:1"></div>
+      <h2>Ekspor</h2>
+      <div class="seg" id="format"></div>
+      <h2 class="gap">Rasio</h2>
+      <div class="seg" id="ratio"></div>
+      <label class="chk"><input type="checkbox" id="outro"> Elemen keluar di akhir (cocok untuk loop / Reels)</label>
+      <div class="row" style="margin:6px 0 12px"><button class="btn" id="play" type="button">Jeda</button><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Posisi waktu" style="flex:1"></div>
       <button class="btn go" id="export" type="button">Buat video MP4</button>
       <div class="bar" id="bar" hidden><i id="barI"></i></div>
       <p class="status" id="status"></p>
       <div id="result" hidden>
         <video id="out" controls playsinline></video>
-        <div class="row" style="margin-top:12px"><button class="btn" id="save" type="button">Simpan video</button><button class="btn" id="share" type="button" hidden>Bagikan ke IG</button></div>
+        <img id="outImg" alt="Hasil GIF" hidden>
+        <div class="row" style="margin-top:12px"><button class="btn" id="save" type="button">Simpan</button><button class="btn" id="share" type="button" hidden>Bagikan ke IG / WA</button></div>
       </div>
     </section>
   </div>

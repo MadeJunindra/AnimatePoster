@@ -4,8 +4,10 @@ Ubah poster story (1080×1920) jadi video animasi MP4 untuk IG Story, langsung d
 
 ## Cara pakai
 1. Buka web-nya, drag poster ke preview (atau pilih / tempel gambar).
-2. Pilih efek animasi, efek latar, dan durasi.
-3. Klik **Buat video MP4**, lalu **Simpan video** atau **Bagikan ke IG** (di HP).
+2. Pilih preset animasi, efek latar, dan durasi.
+3. (Opsional) Klik elemen di preview untuk mengatur animasinya sendiri: peran, efek masuk, gerak setelahnya, tambahan, geser waktu, atau sembunyikan. Klik lagi di tempat yang sama untuk memilih kartu yang membungkusnya.
+4. Pilih format (MP4 / GIF) dan rasio (9:16, 4:5, 1:1). Centang *Elemen keluar di akhir* untuk video yang di-loop.
+5. Klik **Buat video**, lalu **Simpan** atau **Bagikan** (di HP).
 
 Paling bagus untuk poster berlatar polos. Poster berlatar foto/gradasi dapat efek zoom pelan.
 
@@ -17,9 +19,10 @@ src/app.js                 UI, playback, simpan/bagikan
 src/segment.js             deteksi latar + potong poster jadi elemen + tebak perannya
 src/render.js              timeline + menggambar satu frame
 src/export.js              encode MP4 (WebCodecs + mp4-muxer), fallback MediaRecorder
-src/effects/backgrounds.js EFEK LATAR  (hujan, kilau, bokeh, konfeti, gelembung, grid…)
-src/effects/animations.js  EFEK ANIMASI (masuk, loop, extra) + preset
+src/effects/backgrounds.js EFEK LATAR  (hujan, salju, kilau, bokeh, konfeti, gelembung, debu, garis cahaya, gradasi, grain, grid)
+src/effects/animations.js  EFEK ANIMASI: ENTRANCES (masuk), LOOPS (setelah masuk), EXTRAS (kilau, cincin, garis bawah, bintang) + PRESETS
 vendor/mp4-muxer.js        mp4-muxer 5.2.1 (MIT)
+vendor/gifenc.esm.js       gifenc 1.0.3 (MIT) untuk ekspor GIF
 ```
 
 ## Menambah efek

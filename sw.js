@@ -1,11 +1,11 @@
 // Offline cache. Bump VERSION on every release so phones pick up the new files.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = `poster-video-${VERSION}`;
 const SHELL = [
   '/', '/index.html', '/manifest.webmanifest', '/sample.png',
   '/src/style.css', '/src/app.js', '/src/state.js', '/src/segment.js', '/src/render.js', '/src/export.js',
   '/src/effects/easing.js', '/src/effects/animations.js', '/src/effects/backgrounds.js',
-  '/vendor/mp4-muxer.js', '/icons/icon-192.png', '/icons/icon-512.png',
+  '/vendor/mp4-muxer.js', '/vendor/gifenc.esm.js', '/icons/icon-192.png', '/icons/icon-512.png',
 ];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
